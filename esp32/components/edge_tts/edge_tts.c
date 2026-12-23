@@ -22,6 +22,9 @@
 
 #include "esp_crt_bundle.h"
 #include "esp_heap_caps.h"
+#include "esp_netif.h"
+#include "esp_netif_sntp.h"
+#include "esp_sntp.h"
 #include "esp_log.h"
 #include "esp_random.h"
 #include "esp_transport.h"
@@ -199,9 +202,27 @@ static bool speak_chunk(unsigned gen, const char *xml, char *buf)
     return ok;
 }
 
+/* The service checks the time in its token, and a community pairing never
+ * sets the clock. SNTP needs lwIP, which starts after this task. */
+static void set_clock(void)
+{
+    esp_netif_t *netif;
+    while (!(netif = esp_netif_get_default_netif()) || !esp_netif_is_netif_up(netif)) {
+        vTaskDelay(pdMS_TO_TICKS(500));
+    }
+    if (!esp_sntp_enabled()) {
+        esp_sntp_config_t cfg = ESP_NETIF_SNTP_DEFAULT_CONFIG(CONFIG_HOMEHUB_SNTP_SERVER);
+        esp_err_t err = esp_netif_sntp_init(&cfg);
+        if (err != ESP_OK) {
+            ESP_LOGE(TAG, "SNTP: %s; replies stay text", esp_err_to_name(err));
+        }
+    }
+}
+
 static void tts_task(void *arg)
 {
     (void)arg;
+    set_clock();
     for (;;) {
         ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
         xSemaphoreTake(s.lock, portMAX_DELAY);

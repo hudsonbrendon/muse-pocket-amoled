@@ -10,9 +10,8 @@ computador conectado.
 É um projeto pessoal. Não é feito, mantido nem endossado pela Meta, e não é um produto dela.
 
 > **Situação:** gravado em uma placa V2 (tela CO5300, toque CST820). Ela inicia, pareia com o app do Muse,
-> entra no Wi-Fi, reconhece um deslize na tela, o microfone capta um tom do alto-falante e o acelerômetro lê
-> cerca de 1 g parada. Ainda não foram confirmados uma conversa, as respostas faladas na placa e os gestos de
-> movimento, nem testada uma placa V1 (SH8601, FT3168).
+> entra no Wi-Fi, ouve uma pergunta falada e responde na tela e em voz alta. O acelerômetro lê cerca de 1 g
+> parada, mas os gestos de movimento ainda não foram confirmados, nem testada uma placa V1 (SH8601, FT3168).
 
 O que este fork acrescenta, tudo na compilação com `MUSE_POCKET=1`:
 
