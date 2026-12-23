@@ -30,6 +30,6 @@
 #else
 #define MUSE_HOME_UI 0
 #endif
-#else
+#elif !defined(MUSE_HOME_UI)   /* the simulator's MUSE_SIM_FACE builds without it */
 #define MUSE_HOME_UI 1
 #endif

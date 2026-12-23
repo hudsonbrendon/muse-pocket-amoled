@@ -1491,6 +1491,10 @@ static int caption_band_h(void)
                                         : ((s_tall || s_tv) ? -30 : -3))
 #endif
 
+#if CONFIG_MUSE_LATIN_FONT
+static const lv_font_t *reply_font(const lv_font_t *base, lv_font_t copy[2]);
+#endif
+
 #if CONFIG_MUSE_CJK_FONT || CONFIG_MUSE_LATIN_FONT || CONFIG_MUSE_LATEST_REPLY
 /* A caption's font off a small screen's band: caption_font(), or with
  * CONFIG_MUSE_LATIN_FONT, Unifont's 8x16 for the whole of a caption with
@@ -1502,6 +1506,10 @@ static const lv_font_t *caption_font_for(const char *text)
     if (muse_text_has_cjk(text)) {
         return caption_font();   /* its CJK falls back to the accented letters */
     }
+#endif
+#if CONFIG_MUSE_UI_LANG_PT_BR && LV_FONT_MONTSERRAT_16
+    static lv_font_t copies[2];
+    return copies[0].get_glyph_dsc ? copies : reply_font(&lv_font_montserrat_16, copies);
 #endif
     if (muse_text_has_latin(text)) {
         return latin_caption_font();
@@ -2088,12 +2096,26 @@ static void add_hides(answer_layout_t *l, int n)
 
 /* Montserrat `base` for a reply page, falling back to what draws the letters
  * it lacks: the screen language's, or the caption's CJK, accented ones or emoji.
- * `copy` holds the font when it needs one of its own. */
-static const lv_font_t *reply_font(const lv_font_t *base, lv_font_t *copy)
+ * `copy` holds the font when it needs one of its own, and the one it falls
+ * back to. */
+static const lv_font_t *reply_font(const lv_font_t *base, lv_font_t copy[2])
 {
     const lv_font_t *font = muse_lang_montserrat(base);
     if (font != base) {
+#if CONFIG_MUSE_LATIN_FONT || CONFIG_MUSE_EMOJI
+        /* The language's own letters, then what even those lack. */
+        copy[0] = *font;
+        copy[1] = *font->fallback;
+#if CONFIG_MUSE_LATIN_FONT
+        copy[1].fallback = latin_caption_font();
+#else
+        copy[1].fallback = &muse_font_emoji_16;
+#endif
+        copy[0].fallback = &copy[1];
+        return copy;
+#else
         return font;
+#endif
     }
 #if CONFIG_MUSE_CJK_FONT
     *copy = *base;
@@ -2121,7 +2143,7 @@ static const lv_font_t *reply_font(const lv_font_t *base, lv_font_t *copy)
  */
 static void layout_read(int size)
 {
-    static lv_font_t copies[4];
+    static lv_font_t copies[4][2];
     static const lv_font_t *const SIZES[] = {
         [MUSE_TEXT_XSMALL] = &lv_font_montserrat_14,
         [MUSE_TEXT_SMALL] = &lv_font_montserrat_16,
@@ -2132,7 +2154,7 @@ static void layout_read(int size)
     s_read_size = size;
     l->own_font = size < MUSE_TEXT_XLARGE;
     if (l->own_font) {
-        l->font = reply_font(SIZES[size], &copies[size]);
+        l->font = reply_font(SIZES[size], copies[size]);
         l->scale = 1;
     } else {
         l->font = caption_font();
@@ -2181,11 +2203,19 @@ static void build_answer(lv_obj_t *face, int ring_in)
         int d = ring_in - spk_r - 4;   /* just inside the ring, even when swollen */
         spk_x = -(int)sqrtf((float)(d * d - spk_y * spk_y));
     }
+    answer_layout_t *l = &s_answers[ANSWER_HEARD];
+#if CONFIG_MUSE_UI_LANG_PT_BR
+    /* Nearly every Portuguese caption has an accent: the read page's typeface,
+     * not unscii and Unifont by turns. */
+    static lv_font_t copies[2];
+    const lv_font_t *font = reply_font(&lv_font_montserrat_20, copies);
+    l->own_font = true;
+#else
     const lv_font_t *font = caption_font();
+#endif
     int cw = lv_font_get_glyph_width(font, 'M', ' ');
     int pitch = lv_font_get_line_height(font) + CAPTION_LINE_SPACE;
 
-    answer_layout_t *l = &s_answers[ANSWER_HEARD];
     int cell = s_canvas_px / MUSE_PX_W - 1;
     cell = cell > MINI_CELL_PX ? cell : MINI_CELL_PX;
     l->font = font;

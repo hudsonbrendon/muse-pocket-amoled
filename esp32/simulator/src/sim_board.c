@@ -116,7 +116,7 @@ static const muse_board_t s_sim_board = {
  * MUSE_SIM_BOARD picks the panel: watcher (default, 412 round), stopwatch
  * (466 round, rim keys), w175 (the Waveshare S3 1.75C: 466 round, side
  * keys), mosaico (480 square, 70 px corners), c6 (368x448
- * rectangle) or wg1200 (the WeatherXM WG1200: 480 square, square corners),
+ * rectangle), s3-18 (its ESP32-S3 sister, with MUSE_SIM_FACE) or wg1200 (the WeatherXM WG1200: 480 square, square corners),
  * so the UI screens render at each board's size.
  */
 static muse_board_t s_board;
@@ -226,6 +226,18 @@ const muse_board_t *sim_board_get(void)
         s_board.talk_button = "boot";
         s_board.aux_button = "pwr";
         s_board.talk_hint = (muse_button_hint_t){ LV_ALIGN_TOP_RIGHT, -12, 40 };
+    } else if (which && !strcmp(which, "s3-18")) {
+        /* As boards/board_waveshare_s3_18.c; its build draws the face (MUSE_SIM_FACE). */
+        s_board.name = "Waveshare S3 1.8 Simulator";
+        s_board.oled = true;
+        s_board.width = 368;
+        s_board.height = 448;
+        s_board.round = false;
+        s_board.diagonal_in = 1.8f;
+        s_board.talk_button = "boot";
+        s_board.aux_button = "pwr";
+        s_board.talk_hint = (muse_button_hint_t){ LV_ALIGN_RIGHT_MID, -10, -124 };
+        s_board.aux_hint = (muse_button_hint_t){ LV_ALIGN_RIGHT_MID, -10, 126 };
     } else if (which && !strcmp(which, "wg1200")) {
         /* As boards/board_wxm_wg1200.c: a 4.0" 480x480 square panel with
          * square corners, the ring kept (no_ring false), a 288 px avatar,
