@@ -38,6 +38,9 @@
  * task and hand the bytes over through a buffer. One request is active at a
  * time; start() or cancel() invalidates the one before, whose remaining bytes
  * must never be returned by read().
+ *
+ * An optional prepare() is called when a spoken question has gone out, seconds
+ * before start(): the time to open a connection.
  */
 #pragma once
 
@@ -68,6 +71,8 @@ typedef struct {
     /* Drops the request in flight, if any. Called when a turn ends or is
      * interrupted; harmless when idle. */
     void (*cancel)(void);
+    /* Optional (NULL): a reply to speak is on its way. It may never come. */
+    void (*prepare)(void);
 } muse_tts_provider_t;
 
 /* Sets the provider (all four functions required), or NULL for text-only

@@ -1757,6 +1757,7 @@ static bool pump_mic(void)
 /* ---- Turn: voice note ---- */
 
 /* Base64-encodes the staged PCM into one body chunk; `last` pads and closes the request. */
+static void tts_prepare(void);
 static bool send_note_part(bool last)
 {
     char *o = reinterpret_cast<char *>(s_turn.chunk);
@@ -1917,6 +1918,7 @@ static bool record_note(void)
 #endif
     ESP_LOGI(TAG, "voice note: %.2fs, %u byte request", secs, (unsigned)s_turn.body_sent);
     mark(M_SENT);
+    tts_prepare();
     s_turn.chat_posted = true;
     s_turn.chat_us = s_turn.last_event_us = now_us();
     s_turn.phase = P_WAIT_REPLY;
@@ -3359,6 +3361,15 @@ static bool tts_speak(int i)
     s_turn.down_rate = 0;
     mp3dec_init(&s_turn.dec);
     return true;
+}
+
+/* The question is out: lets the provider get ready for the reply. */
+static void tts_prepare(void)
+{
+    const muse_tts_provider_t *tts = s_tts.load();
+    if (tts && tts->prepare) {
+        tts->prepare();
+    }
 }
 
 /* Drops the provider's request in flight, if it's speaking one. */

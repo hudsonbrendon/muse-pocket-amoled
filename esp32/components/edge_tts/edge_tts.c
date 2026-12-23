@@ -27,6 +27,7 @@
 #include "esp_sntp.h"
 #include "esp_log.h"
 #include "esp_random.h"
+#include "esp_timer.h"
 #include "esp_transport.h"
 #include "esp_transport_ssl.h"
 #include "esp_transport_ws.h"
@@ -48,6 +49,7 @@ static const char *TAG = "edge_tts";
 #define IO_BYTES 2048
 #define CONNECT_MS 10000
 #define STALL_MS 10000             /* no answer for this long: give up */
+#define KEEP_MS 20000              /* the service hangs up on 30 s of silence */
 #define POLL_MS 100                /* how soon a cancelled request lets go */
 
 static struct {
@@ -58,6 +60,8 @@ static struct {
     char *text;                    /* the next request, for the task to take */
     char *buf;                     /* the task's own: MSG_BYTES */
     char *xml;                     /* and TEXT_BYTES */
+    esp_transport_handle_t ssl, ws; /* its connection, if open */
+    bool ready;                    /* prepare(): open one */
     muse_tts_state_t state;
 } s;
 
@@ -128,11 +132,10 @@ static bool send_text(esp_transport_handle_t ws, char *msg, int len)
 }
 
 /* Reads the answer to one request into the MP3 buffer, to its end. */
-static bool receive(unsigned gen, esp_transport_handle_t ws, char *buf)
+static bool receive(unsigned gen, esp_transport_handle_t ws, char *buf, bool *any)
 {
     edge_tts_msg_t msg;
     edge_tts_msg_begin(&msg, false);
-    bool any = false;
     int frame_left = 0;
     TickType_t last = xTaskGetTickCount();
     while (current(gen)) {
@@ -160,44 +163,85 @@ static bool receive(unsigned gen, esp_transport_handle_t ws, char *buf)
         size_t mp3_len;
         edge_tts_rx_t rx = edge_tts_msg_feed(&msg, (const uint8_t *)buf, n, &mp3, &mp3_len);
         if (rx == EDGE_TTS_END) {
-            return any;
+            return *any;
         }
         if (rx == EDGE_TTS_BAD || !push(gen, mp3, mp3_len)) {
             return false;
         }
-        any = any || mp3_len;
+        *any = *any || mp3_len;
         last = xTaskGetTickCount();   /* after push(): waiting for the speaker is no stall */
     }
     return false;
 }
 
-static bool speak_chunk(unsigned gen, const char *xml, char *buf)
+static void hang_up(void)
+{
+    if (s.ws) {
+        esp_transport_close(s.ws);
+        esp_transport_destroy(s.ws);
+        s.ws = NULL;
+    }
+    if (s.ssl) {
+        esp_transport_destroy(s.ssl);
+        s.ssl = NULL;
+    }
+}
+
+static void date_now(char *out, size_t len)
+{
+    time_t now = time(NULL);
+    struct tm tm;
+    gmtime_r(&now, &tm);
+    strftime(out, len, "%a %b %d %Y %H:%M:%S GMT+0000 (Coordinated Universal Time)", &tm);
+}
+
+/* Connects, and says what audio is wanted: all that comes before the text. */
+static bool dial(void)
+{
+    char id[33], date[72];
+    hang_up();
+    int64_t t0 = esp_timer_get_time();
+    hex_id(id);
+    s.ssl = esp_transport_ssl_init();
+    s.ws = s.ssl ? open_ws(s.ssl, s.buf, id) : NULL;
+    if (s.ws) {
+        date_now(date, sizeof(date));
+        if (send_text(s.ws, s.buf, snprintf(s.buf, MSG_BYTES,
+                "X-Timestamp:%s\r\nContent-Type:application/json; charset=utf-8\r\nPath:speech.config\r\n\r\n"
+                "{\"context\":{\"synthesis\":{\"audio\":{\"metadataoptions\":{\"sentenceBoundaryEnabled\":\"false\","
+                "\"wordBoundaryEnabled\":\"false\"},\"outputFormat\":\"audio-24khz-48kbitrate-mono-mp3\"}}}}\r\n", date))) {
+            ESP_LOGI(TAG, "connected in %d ms", (int)((esp_timer_get_time() - t0) / 1000));
+            return true;
+        }
+    }
+    hang_up();
+    return false;
+}
+
+static bool say(unsigned gen, bool *any)
 {
     char id[33], date[72];
     hex_id(id);
-    esp_transport_handle_t ssl = esp_transport_ssl_init();
-    esp_transport_handle_t ws = ssl ? open_ws(ssl, buf, id) : NULL;
-    bool ok = false;
-    if (ws) {
-        time_t now = time(NULL);
-        struct tm tm;
-        gmtime_r(&now, &tm);
-        strftime(date, sizeof(date), "%a %b %d %Y %H:%M:%S GMT+0000 (Coordinated Universal Time)", &tm);
-        ok = send_text(ws, buf, snprintf(buf, MSG_BYTES,
-                "X-Timestamp:%s\r\nContent-Type:application/json; charset=utf-8\r\nPath:speech.config\r\n\r\n"
-                "{\"context\":{\"synthesis\":{\"audio\":{\"metadataoptions\":{\"sentenceBoundaryEnabled\":\"false\","
-                "\"wordBoundaryEnabled\":\"false\"},\"outputFormat\":\"audio-24khz-48kbitrate-mono-mp3\"}}}}\r\n", date)) &&
-             send_text(ws, buf, snprintf(buf, MSG_BYTES,
+    date_now(date, sizeof(date));
+    return send_text(s.ws, s.buf, snprintf(s.buf, MSG_BYTES,
                 "X-RequestId:%s\r\nContent-Type:application/ssml+xml\r\nX-Timestamp:%sZ\r\nPath:ssml\r\n\r\n"
                 "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='en-US'><voice name='%s'>"
                 "<prosody pitch='+0Hz' rate='%+d%%' volume='+0%%'>%s</prosody></voice></speak>",
-                id, date, CONFIG_MUSE_EDGE_TTS_VOICE, CONFIG_MUSE_EDGE_TTS_RATE, xml)) &&
-             receive(gen, ws, buf);
-        esp_transport_close(ws);
-        esp_transport_destroy(ws);
+                id, date, CONFIG_MUSE_EDGE_TTS_VOICE, CONFIG_MUSE_EDGE_TTS_RATE, s.xml)) &&
+           receive(gen, s.ws, s.buf, any);
+}
+
+/* Speaks s.xml on the open connection. The service may have dropped one that
+ * waited: if it brought nothing, once more on a new one. */
+static bool speak_chunk(unsigned gen)
+{
+    bool waited = s.ws != NULL, any = false;
+    bool ok = (waited || dial()) && say(gen, &any);
+    if (!ok && waited && !any && current(gen)) {
+        ok = dial() && say(gen, &any);
     }
-    if (ssl) {
-        esp_transport_destroy(ssl);
+    if (!ok) {
+        hang_up();   /* the rest of an answer may still be on its way */
     }
     return ok;
 }
@@ -224,21 +268,27 @@ static void tts_task(void *arg)
     (void)arg;
     set_clock();
     for (;;) {
-        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+        if (!ulTaskNotifyTake(pdTRUE, s.ws ? pdMS_TO_TICKS(KEEP_MS) : portMAX_DELAY)) {
+            hang_up();
+            continue;
+        }
         xSemaphoreTake(s.lock, portMAX_DELAY);
         unsigned gen = s.gen;
         char *text = s.text;
         s.text = NULL;
+        bool ready = s.ready;
+        s.ready = false;
         xSemaphoreGive(s.lock);
         if (!text) {
+            if (ready) {
+                dial();
+            }
             continue;
         }
-        /* ponytail: a connection per chunk, ~1 s before the first word; keep one
-         * open between chunks if long replies are heard to pause. */
         const char *rest = text;
         bool ok = true;
         while (ok && edge_tts_next_chunk(&rest, s.xml, TEXT_BYTES)) {
-            ok = speak_chunk(gen, s.xml, s.buf);
+            ok = speak_chunk(gen);
         }
         xSemaphoreTake(s.lock, portMAX_DELAY);
         if (gen == s.gen) {
@@ -278,6 +328,17 @@ static bool tts_start(const char *text)
     return true;
 }
 
+static void tts_prepare(void)
+{
+    if (time(NULL) < 1700000000) {
+        return;
+    }
+    xSemaphoreTake(s.lock, portMAX_DELAY);
+    s.ready = true;
+    xSemaphoreGive(s.lock);
+    xTaskNotifyGive(s.task);
+}
+
 static size_t tts_read(uint8_t *out, size_t len)
 {
     xSemaphoreTake(s.lock, portMAX_DELAY);
@@ -305,6 +366,7 @@ void edge_tts_start(void)
 {
     static const muse_tts_provider_t provider = {
         .start = tts_start, .read = tts_read, .state = tts_state, .cancel = tts_cancel,
+        .prepare = tts_prepare,
     };
     s.lock = xSemaphoreCreateMutex();
     s.mp3 = xStreamBufferCreateWithCaps(MP3_BYTES, 1, MALLOC_CAP_SPIRAM);
