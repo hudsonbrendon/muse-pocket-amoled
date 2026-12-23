@@ -323,6 +323,34 @@ static void measure_refresh(uint32_t ms, bool real_time)
     fflush(stdout);
 }
 
+/* glyphs=1: every label on the screen and the layers above it, hidden or
+ * scrolled off too, has a glyph for each letter; false after listing those
+ * that don't (they'd be drawn as boxes). */
+static bool glyphs_ok(lv_obj_t *obj)
+{
+    bool ok = true;
+    if (lv_obj_check_type(obj, &lv_label_class)) {
+        const char *text = lv_label_get_text(obj);
+        const lv_font_t *font = lv_obj_get_style_text_font(obj, 0);
+        for (const unsigned char *p = (const unsigned char *)text; *p;) {
+            uint32_t letter = *p++;   /* the labels' text is valid UTF-8 */
+            int more = letter >= 0xF0 ? 3 : letter >= 0xE0 ? 2 : letter >= 0xC0 ? 1 : 0;
+            letter &= more ? 0x3Fu >> more : 0x7Fu;
+            while (more-- && *p) letter = letter << 6 | (*p++ & 0x3Fu);
+            lv_font_glyph_dsc_t g;
+            if (letter >= 0x20 && (!lv_font_get_glyph_dsc(font, &g, letter, 0) || g.is_placeholder)) {
+                printf("@glyphs no U+%04X in \"%s\"\n", (unsigned)letter, text);
+                ok = false;
+                break;
+            }
+        }
+    }
+    for (uint32_t i = 0; i < lv_obj_get_child_count(obj); i++) {
+        ok = glyphs_ok(lv_obj_get_child(obj, (int32_t)i)) && ok;
+    }
+    return ok;
+}
+
 static bool write_snapshot(const char *path)
 {
     lv_display_t *display = sim_board_display();
@@ -1102,6 +1130,10 @@ static bool apply_setting(const char *key, const char *value, bool real_time)
     if (!strcmp(key, "page")) {
         muse_ui_goto(value);
         return true;
+    }
+    if (!strcmp(key, "glyphs")) {
+        bool screen = glyphs_ok(lv_screen_active()), top = glyphs_ok(lv_layer_top());
+        return screen && top;
     }
     if (!strcmp(key, "scroll") && parse_long(value, 0, 100000, &number)) {
         /* scroll=N: the scrollable object under the panel's center (a

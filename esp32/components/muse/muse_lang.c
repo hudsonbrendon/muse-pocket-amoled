@@ -325,7 +325,7 @@ static const muse_lang_entry_t MENU[] = {
     { "Brightness", "Brilho" },
     { "Mic gain", "Ganho do mic" },
     { "Auto-sleep", "Repouso automático" },
-    { "Text size", "Tamanho do texto" },
+    { "Text size", "Texto" },
     { "Phone setup", "Config. pelo celular" },
     { "Status", "Status" },
     { "Battery", "Bateria" },
@@ -503,6 +503,18 @@ static const muse_lang_entry_t MENU[] = {
     { "Mic level", "Nível do mic" },
     { "Talk at arm's length: the bar should reach green (-30 to -15 dBFS) without going orange.", "Fale a um braço de distância: a barra deve chegar ao verde (-30 a -15 dBFS) sem passar para o laranja." },
     { LV_SYMBOL_EYE_CLOSE "  Sleep now", LV_SYMBOL_EYE_CLOSE "  Apagar agora" },
+    { "10 seconds", "10 segundos" },
+    { "Live call", "Chamada" },
+    { "Start", "Iniciar" },
+    { "End", "Encerrar" },
+    { "Hold Muse on the screen, or the %s button, to talk.", "Segure o Muse na tela ou o botão %s para falar." },
+    { "Never keeps a lit screen on from when the charger reports full until USB is unplugged.", "Nunca: depois da carga completa, a tela acesa fica assim até tirar do USB." },
+    { "Never keeps a lit screen on while USB is in and the battery is at 90% or more.", "Nunca: no USB, com 90% ou mais de bateria, a tela acesa fica assim." },
+    { "Power on", "Ligado" },
+    { "Wake from sleep", "Acordou" },
+    { "Low voltage", "Bateria fraca" },
+    { "Other", "Outro" },
+    { "Crash", "Falha" },
     { "Not connected", "Sem conexão" },
     { "Always", "Sempre" },
     { "Starting phone setup...", "Preparando..." },
@@ -705,6 +717,12 @@ const lv_font_t *muse_lang_label_font(const char *text, const lv_font_t *plain)
 #endif
         }
         return &cjk_fb;
+    }
+#endif
+#if CONFIG_MUSE_UI_LANG_PT_BR && LV_FONT_MONTSERRAT_16
+    if (muse_lang_showable(text)) {   /* Montserrat, like the unaccented labels beside it, not Unifont */
+        const lv_font_t *font = muse_lang_montserrat(plain);
+        return font != plain ? font : muse_lang_montserrat(&lv_font_montserrat_16);
     }
 #endif
 #if CONFIG_MUSE_LATIN_FONT

@@ -306,6 +306,8 @@ endif()
 if(MUSE_SIM_FACE)
     set_source_files_properties("${MUSE_COMPONENT_DIR}/muse_ui.c" "${MUSE_COMPONENT_DIR}/muse_settings_ui.c"
                                 PROPERTIES COMPILE_DEFINITIONS "MUSE_HOME_UI=0")
+    # and the built-in type the S3 1.8's firmware has, not the C6 1.8's.
+    set_source_files_properties("${MUSE_COMPONENT_DIR}/muse_type.c" PROPERTIES COMPILE_OPTIONS "-UMUSE_TYPE_ALL")
 endif()
 if(MUSE_SIM_PT_BR)
     target_sources(muse_simulator PRIVATE "${MUSE_COMPONENT_DIR}/fonts/muse_font_latin_16.c")

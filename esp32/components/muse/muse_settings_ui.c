@@ -197,10 +197,12 @@ static void scale_geometry(void)
      * LVGL's built-in Montserrat, which carries them. */
     static lv_font_t title_fb, label_fb, value_fb;
     const lv_font_t *sym = sh >= 400 ? &lv_font_montserrat_20 : &lv_font_montserrat_16;
-    title_fb = *type->title;
-    label_fb = *type->label;
-    value_fb = *type->value;
-    title_fb.fallback = label_fb.fallback = value_fb.fallback = sym;
+    title_fb = *muse_lang_montserrat(type->title);   /* with the UI language's letters, on the built-in type */
+    label_fb = *muse_lang_montserrat(type->label);
+    value_fb = *muse_lang_montserrat(type->value);
+    if (!title_fb.fallback) title_fb.fallback = muse_lang_montserrat(sym);
+    if (!label_fb.fallback) label_fb.fallback = muse_lang_montserrat(sym);
+    if (!value_fb.fallback) value_fb.fallback = muse_lang_montserrat(sym);
     s_font_title = &title_fb;
     s_font_label = &label_fb;
     s_font_value = &value_fb;
@@ -533,7 +535,7 @@ static lv_obj_t *page(lv_obj_t *tile, const char *title, bool back, lv_obj_t **l
     catch_swipes(p);
 
     char text[48];
-    snprintf(text, sizeof(text), "%s%s", back ? LV_SYMBOL_LEFT " " : "", title);
+    snprintf(text, sizeof(text), "%s%s", back ? LV_SYMBOL_LEFT " " : "", T(title));
     lv_obj_t *hit = lv_obj_create(p);
     lv_obj_remove_style_all(hit);
     lv_obj_set_size(hit, LV_SIZE_CONTENT, 44);
@@ -2634,7 +2636,7 @@ static void build_talk_page(lv_obj_t *tile)
         lv_obj_set_style_text_color(s_talk_checks[i], lv_color_hex(COLOR_ACCENT), 0);
     }
     char text[128];
-    snprintf(text, sizeof(text), "Hold Muse on the screen, or the %s button, to talk.", muse_board->talk_button);
+    snprintf(text, sizeof(text), T("Hold Muse on the screen, or the %s button, to talk."), muse_board->talk_button);
     note(list, text);
     if (muse_board->buzz) {
         s_haptics_sw = switch_row(list, "Vibrate to talk", muse_settings_haptics(), on_haptics_sw);

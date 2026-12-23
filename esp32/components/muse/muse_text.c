@@ -42,6 +42,8 @@ static const struct {
     { 0x00A6, "|" },
     { 0x00A7, "S" },     /* section */
     { 0x00A9, "(c)" },
+    { 0x00AA, "a" },     /* ordinals: 1a, 1o */
+    { 0x00AA, "a" },     /* ordinals: 1a, 1o */
     { 0x00AB, "<<" },
     { 0x00AD, "" },      /* soft hyphen */
     { 0x00AE, "(R)" },
@@ -53,6 +55,8 @@ static const struct {
     { 0x00B5, "u" },     /* micro */
     { 0x00B7, "." },     /* middle dot */
     { 0x00B9, "1" },
+    { 0x00BA, "o" },
+    { 0x00BA, "o" },
     { 0x00BB, ">>" },
     { 0x00BC, "1/4" },
     { 0x00BD, "1/2" },

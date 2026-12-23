@@ -27,10 +27,10 @@ This is a personal project. It isn't made, supported or endorsed by Meta, and it
 isn't a Meta product.
 
 > **Status:** flashed on one V2 board (CO5300 panel, CST820 touch). It boots, the
-> display and touch controllers are detected, it advertises for pairing, a tone from
-> the speaker is picked up by the microphone, and the accelerometer reads about 1 g
-> at rest. Pairing, a conversation, spoken replies on the board, touch input and the
-> motion gestures haven't been tried yet, nor has a V1 board (SH8601, FT3168).
+> pairs with the Muse app and joins Wi-Fi, a swipe is recognized, a tone from the
+> speaker is picked up by the microphone, and the accelerometer reads about 1 g at
+> rest. A conversation, spoken replies on the board and the motion gestures haven't
+> been confirmed yet, nor has a V1 board (SH8601, FT3168) been tried.
 
 What this fork adds to the SDK, all in the `MUSE_POCKET=1` build:
 
