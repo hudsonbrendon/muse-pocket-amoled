@@ -26,9 +26,11 @@ Muse over its own Wi-Fi; no phone or computer has to stay connected.
 This is a personal project. It isn't made, supported or endorsed by Meta, and it
 isn't a Meta product.
 
-> **Status:** it builds, and the parts that run on a computer are tested there
-> (motion, translations, the speech client's parser and token). It hasn't been
-> tried on the board yet, so microphone, speaker, touch and motion are unverified.
+> **Status:** flashed on one V2 board (CO5300 panel, CST820 touch). It boots, the
+> display and touch controllers are detected, it advertises for pairing, a tone from
+> the speaker is picked up by the microphone, and the accelerometer reads about 1 g
+> at rest. Pairing, a conversation, spoken replies on the board, touch input and the
+> motion gestures haven't been tried yet, nor has a V1 board (SH8601, FT3168).
 
 What this fork adds to the SDK, all in the `MUSE_POCKET=1` build:
 

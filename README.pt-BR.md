@@ -9,9 +9,10 @@ computador conectado.
 
 É um projeto pessoal. Não é feito, mantido nem endossado pela Meta, e não é um produto dela.
 
-> **Situação:** compila, e as partes que rodam no computador estão testadas nele (movimento, traduções, leitura
-> das mensagens e token do cliente de voz). Ainda não foi testado na placa: microfone, alto-falante, toque e
-> movimento não estão verificados.
+> **Situação:** gravado em uma placa V2 (tela CO5300, toque CST820). Ela inicia, os controladores da tela e do
+> toque são detectados, ela se anuncia para o pareamento, o microfone capta um tom do alto-falante e o
+> acelerômetro lê cerca de 1 g parada. Ainda não foram testados o pareamento, uma conversa, as respostas
+> faladas na placa, o uso do toque e os gestos de movimento, nem uma placa V1 (SH8601, FT3168).
 
 O que este fork acrescenta, tudo na compilação com `MUSE_POCKET=1`:
 
