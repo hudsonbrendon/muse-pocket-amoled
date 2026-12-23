@@ -14,6 +14,8 @@ static size_t char_len(const char *s)
     return n;
 }
 
+#define OPENING_MIN 50   /* bytes: some 3 s of speech, in which the rest arrives */
+
 bool edge_tts_next_chunk(const char **text, char *out, size_t cap)
 {
     const char *s = *text;
@@ -54,6 +56,17 @@ bool edge_tts_next_chunk(const char **text, char *out, size_t cap)
     out[o] = '\0';
     *text = s;
     return o > 0;
+}
+
+size_t edge_tts_opening(const char *text)
+{
+    size_t len = strlen(text);
+    for (size_t i = OPENING_MIN; i + OPENING_MIN < len; i++) {
+        if (text[i] == ' ' && strchr(".!?", text[i - 1])) {
+            return i;
+        }
+    }
+    return len;
 }
 
 void edge_tts_msg_begin(edge_tts_msg_t *m, bool binary)

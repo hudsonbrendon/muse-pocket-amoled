@@ -28,9 +28,8 @@ isn't a Meta product.
 
 > **Status:** flashed on one V2 board (CO5300 panel, CST820 touch). It boots,
 > pairs with the Muse app, joins Wi-Fi, takes a spoken question and answers it on
-> screen and out loud, starting about 3 s after you let go. The motion sensor reads
-> right with the screen up, but the two gestures haven't been confirmed by hand yet,
-> nor has a V1 board (SH8601, FT3168) been tried.
+> screen and out loud, starting about 3 to 4 s after you let go. Lift to wake and
+> face-down quiet work. A V1 board (SH8601, FT3168) hasn't been tried.
 
 What this fork adds to the SDK, all in the `MUSE_POCKET=1` build:
 

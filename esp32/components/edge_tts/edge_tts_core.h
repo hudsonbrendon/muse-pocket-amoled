@@ -16,6 +16,10 @@ void edge_tts_sec_ms_gec(uint64_t unix_seconds, char out[82]);
  * *text. False when nothing is left to say. */
 bool edge_tts_next_chunk(const char **text, char *out, size_t cap);
 
+/* The length of the first sentence, if it's worth saying while the rest is
+ * made (a short text is heard sooner); otherwise all of the text. */
+size_t edge_tts_opening(const char *text);
+
 /* One WebSocket message as it arrives, in fragments of any size. A text
  * message is headers and a body; a binary one is a big-endian header length,
  * the headers, then MP3. */

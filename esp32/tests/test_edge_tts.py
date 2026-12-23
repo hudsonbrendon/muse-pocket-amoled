@@ -27,6 +27,17 @@ HARNESS = r'''
 #include <stdlib.h>
 #include <string.h>
 
+static void openings(void)
+{
+    const char *two = "Os golfinhos dormem com metade do cerebro acordada, sempre. Eles fazem isso para continuar subindo e respirar.";
+    size_t n = edge_tts_opening(two);
+    assert(two[n] == ' ' && two[n - 1] == '.' && !strncmp(two + n, " Eles", 5));
+    assert(edge_tts_opening("Sim. Dois mais dois.") == 20);   /* short: all at once */
+    assert(edge_tts_opening("") == 0);
+    const char *tail = "Os golfinhos dormem com metade do cerebro acordada, sempre. Viu?";
+    assert(edge_tts_opening(tail) == strlen(tail));
+}
+
 static void chunks(void)
 {
     char out[32];
@@ -95,6 +106,7 @@ int main(int argc, char **argv)
         return 0;
     }
     chunks();
+    openings();
     messages();
     return 0;
 }

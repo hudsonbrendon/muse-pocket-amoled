@@ -50,6 +50,7 @@ static const char *TAG = "edge_tts";
 #define CONNECT_MS 10000
 #define STALL_MS 10000             /* no answer for this long: give up */
 #define KEEP_MS 20000              /* the service hangs up on 30 s of silence */
+#define TAIL_BYTES 3600            /* 0.6 s: most of the silence each answer ends in */
 #define POLL_MS 100                /* how soon a cancelled request lets go */
 
 static struct {
@@ -62,6 +63,8 @@ static struct {
     char *xml;                     /* and TEXT_BYTES */
     esp_transport_handle_t ssl, ws; /* its connection, if open */
     bool ready;                    /* prepare(): open one */
+    uint8_t *tail;                 /* the last of the MP3, held back: TAIL_BYTES + IO_BYTES */
+    size_t tail_len;
     muse_tts_state_t state;
 } s;
 
@@ -131,9 +134,28 @@ static bool send_text(esp_transport_handle_t ws, char *msg, int len)
            esp_transport_ws_send_raw(ws, WS_TRANSPORT_OPCODES_TEXT | WS_TRANSPORT_OPCODES_FIN, msg, len, STALL_MS) >= 0;
 }
 
-/* Reads the answer to one request into the MP3 buffer, to its end. */
-static bool receive(unsigned gen, esp_transport_handle_t ws, char *buf, bool *any)
+/* Hands MP3 on, all but the last TAIL_BYTES. */
+static bool push_held(unsigned gen, const uint8_t *data, size_t len)
 {
+    memcpy(s.tail + s.tail_len, data, len);   /* len <= IO_BYTES: one read */
+    s.tail_len += len;
+    if (s.tail_len <= TAIL_BYTES) {
+        return true;
+    }
+    size_t n = s.tail_len - TAIL_BYTES;
+    if (!push(gen, s.tail, n)) {
+        return false;
+    }
+    memmove(s.tail, s.tail + n, TAIL_BYTES);
+    s.tail_len = TAIL_BYTES;
+    return true;
+}
+
+/* Reads the answer to one request into the MP3 buffer, to its end. If more
+ * speech follows, without the silence it ends in. */
+static bool receive(unsigned gen, esp_transport_handle_t ws, char *buf, bool more, bool *any)
+{
+    s.tail_len = 0;
     edge_tts_msg_t msg;
     edge_tts_msg_begin(&msg, false);
     int frame_left = 0;
@@ -163,9 +185,9 @@ static bool receive(unsigned gen, esp_transport_handle_t ws, char *buf, bool *an
         size_t mp3_len;
         edge_tts_rx_t rx = edge_tts_msg_feed(&msg, (const uint8_t *)buf, n, &mp3, &mp3_len);
         if (rx == EDGE_TTS_END) {
-            return *any;
+            return *any && (more || push(gen, s.tail, s.tail_len));
         }
-        if (rx == EDGE_TTS_BAD || !push(gen, mp3, mp3_len)) {
+        if (rx == EDGE_TTS_BAD || !push_held(gen, mp3, mp3_len)) {
             return false;
         }
         *any = *any || mp3_len;
@@ -218,7 +240,7 @@ static bool dial(void)
     return false;
 }
 
-static bool say(unsigned gen, bool *any)
+static bool say(unsigned gen, bool more, bool *any)
 {
     char id[33], date[72];
     hex_id(id);
@@ -228,17 +250,17 @@ static bool say(unsigned gen, bool *any)
                 "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='en-US'><voice name='%s'>"
                 "<prosody pitch='+0Hz' rate='%+d%%' volume='+0%%'>%s</prosody></voice></speak>",
                 id, date, CONFIG_MUSE_EDGE_TTS_VOICE, CONFIG_MUSE_EDGE_TTS_RATE, s.xml)) &&
-           receive(gen, s.ws, s.buf, any);
+           receive(gen, s.ws, s.buf, more, any);
 }
 
 /* Speaks s.xml on the open connection. The service may have dropped one that
  * waited: if it brought nothing, once more on a new one. */
-static bool speak_chunk(unsigned gen)
+static bool speak_chunk(unsigned gen, bool more)
 {
     bool waited = s.ws != NULL, any = false;
-    bool ok = (waited || dial()) && say(gen, &any);
+    bool ok = (waited || dial()) && say(gen, more, &any);
     if (!ok && waited && !any && current(gen)) {
-        ok = dial() && say(gen, &any);
+        ok = dial() && say(gen, more, &any);
     }
     if (!ok) {
         hang_up();   /* the rest of an answer may still be on its way */
@@ -285,10 +307,19 @@ static void tts_task(void *arg)
             }
             continue;
         }
-        const char *rest = text;
+        /* The first sentence alone, then the rest while it's heard. */
+        size_t opening = edge_tts_opening(text);
+        char *parts[] = { text, text + opening };
         bool ok = true;
-        while (ok && edge_tts_next_chunk(&rest, s.xml, TEXT_BYTES)) {
-            ok = speak_chunk(gen);
+        if (text[opening]) {
+            text[opening] = '\0';
+            parts[1]++;
+        }
+        for (int i = 0; i < 2; i++) {
+            const char *rest = parts[i];
+            while (ok && edge_tts_next_chunk(&rest, s.xml, TEXT_BYTES)) {
+                ok = speak_chunk(gen, *rest || (i == 0 && *parts[1]));
+            }
         }
         xSemaphoreTake(s.lock, portMAX_DELAY);
         if (gen == s.gen) {
@@ -372,8 +403,9 @@ void edge_tts_start(void)
     s.mp3 = xStreamBufferCreateWithCaps(MP3_BYTES, 1, MALLOC_CAP_SPIRAM);
     s.buf = heap_caps_malloc(MSG_BYTES, MALLOC_CAP_SPIRAM);
     s.xml = heap_caps_malloc(TEXT_BYTES, MALLOC_CAP_SPIRAM);
+    s.tail = heap_caps_malloc(TAIL_BYTES + IO_BYTES, MALLOC_CAP_SPIRAM);
     /* The stack is in PSRAM too: this task never touches flash. */
-    if (!s.lock || !s.mp3 || !s.buf || !s.xml ||
+    if (!s.lock || !s.mp3 || !s.buf || !s.xml || !s.tail ||
         xTaskCreateWithCaps(tts_task, "edge_tts", 8192, NULL, 4, &s.task, MALLOC_CAP_SPIRAM) != pdPASS) {
         ESP_LOGE(TAG, "no memory: replies stay text");
         return;   /* once at startup, and nothing else will fit either: no cleanup */
