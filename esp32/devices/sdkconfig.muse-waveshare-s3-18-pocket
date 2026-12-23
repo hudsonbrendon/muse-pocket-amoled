@@ -1,0 +1,20 @@
+# A pocket Muse on the Waveshare ESP32-S3-Touch-AMOLED-1.8: talks back, in
+# Brazilian Portuguese. MUSE_POCKET=1 tools/muse/board.sh build s3-18
+CONFIG_MUSE_UI_LANG_PT_BR=y
+CONFIG_MUSE_EMOJI=y
+# Hold the screen or BOOT to talk; replies are spoken (components/edge_tts).
+CONFIG_MUSE_TALK_BOTH_DEFAULT=y
+CONFIG_MUSE_EDGE_TTS=y
+# Your own Muse's avatar, and the last reply a swipe away.
+CONFIG_MUSE_AVATAR_SYNC=y
+CONFIG_MUSE_AVATAR_WHITE_MATTE=y
+CONFIG_MUSE_LATEST_REPLY=y
+# Lift to wake and face-down quiet, off until turned on in Settings > Display.
+CONFIG_MUSE_MOTION_GESTURES=y
+# Wi-Fi from the phone: a QR code in Settings > Wi-Fi.
+CONFIG_MUSE_WIFI_PORTAL=y
+# Internal RAM, as on the 1.75C and with the wake word: setup task stacks and
+# allocations of 512 B and up go to PSRAM first, which leaves Link the 16 KB of
+# DMA-capable RAM it waits for.
+CONFIG_HOMEHUB_SETUP_TASKS_IN_PSRAM=y
+CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=512

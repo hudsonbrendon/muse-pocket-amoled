@@ -31,6 +31,8 @@
 # for a board that has one) in build-muse-<profile>-camera/.
 # MUSE_WAKEWORD=1 adds devices/sdkconfig.muse-wakeword (the "Hey Muse" wake
 # word) in build-muse-<profile>-wakeword/.
+# MUSE_POCKET=1 adds devices/sdkconfig.muse-<profile>-pocket (Portuguese, spoken
+# replies, phone setup and motion, for the s3-18) in build-muse-<profile>-pocket/.
 # MUSE_POWER_TEST=1 adds the board's diagnostic overlay and a -power-test suffix.
 # MUSE_APPS=1 adds devices/sdkconfig.muse-apps (WebAssembly apps: app.run) in
 # build-muse-<profile>-apps/.
@@ -171,6 +173,10 @@ fi
 if [ -n "${MUSE_CAMERA:-}" ]; then
     [ -f "devices/sdkconfig.muse-$profile-camera" ] || { echo "no camera overlay for $board" >&2; exit 1; }
     B=$B-camera; defaults="$defaults;devices/sdkconfig.muse-$profile-camera"
+fi
+if [ -n "${MUSE_POCKET:-}" ]; then
+    [ -f "devices/sdkconfig.muse-$profile-pocket" ] || { echo "no pocket overlay for $board" >&2; exit 1; }
+    B=$B-pocket; defaults="$defaults;devices/sdkconfig.muse-$profile-pocket"
 fi
 if [ -n "${MUSE_WAKEWORD:-}" ]; then
     B=$B-wakeword; defaults="$defaults;devices/sdkconfig.muse-wakeword"

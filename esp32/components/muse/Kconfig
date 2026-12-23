@@ -106,10 +106,18 @@ menu "Muse"
         default "y" if MUSE_AVATAR_SYNC || MUSE_PIXEL_AVATAR
         default "n"
 
+    config MUSE_TALK_BOTH_DEFAULT
+        bool "Holding the screen talks too, until changed in Settings"
+        depends on MUSE_ENABLED
+        default n
+        help
+            Starts Settings > Talk on the button and the screen, not the
+            button only. A choice already saved on the device stays.
+
     config MUSE_LATEST_REPLY
         bool "Latest reply screen"
-        depends on MUSE_BOARD_WAVESHARE_S3_175C && SPIRAM && MUSE_VOICE_SESSION
-        default y
+        depends on (MUSE_BOARD_WAVESHARE_S3_175C || MUSE_BOARD_WAVESHARE_S3_18) && SPIRAM && MUSE_VOICE_SESSION
+        default y if MUSE_BOARD_WAVESHARE_S3_175C
         help
             Swipe right from Main to reread the latest received answer.
             Keeps up to 32 KiB in PSRAM until reboot; receiver message slots
@@ -379,13 +387,14 @@ menu "Muse"
             (board_m5stack_stopwatch.c) and the StopWatch's controls.
 
     config MUSE_MOTION_GESTURES
-        bool "Lift to wake and face-down quiet (1.75C)"
-        depends on MUSE_BOARD_WAVESHARE_S3_175C
+        bool "Lift to wake and face-down quiet (1.75C and 1.8)"
+        depends on MUSE_BOARD_WAVESHARE_S3_175C || MUSE_BOARD_WAVESHARE_S3_18
         default n
         help
             Adds opt-in motion controls to Settings > Auto-sleep. Both start
             off. Uses the QMI8658 accelerometer at low-power 21 Hz with the
-            gyroscope disabled. Lift wake polls at 20 Hz; quiet-only uses
+            gyroscope disabled; on the 1.8 the gyroscope has to run too, at
+            28 Hz, or no sample ever arrives. Lift wake polls at 20 Hz; quiet-only uses
             10 Hz awake and 4 Hz asleep. Battery use increases. Does not
             wake from a full power-off.
 
