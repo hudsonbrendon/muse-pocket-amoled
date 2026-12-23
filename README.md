@@ -41,6 +41,9 @@ What this fork adds to the SDK, all in the `MUSE_POCKET=1` build:
 - **Hold the screen to talk**, as well as the BOOT button, out of the box.
 - **Lift to wake and face-down quiet** on this board; Settings > Display turns
   them off.
+- **Stays connected while asleep on battery**, so Muse's VM doesn't go to sleep and
+  leave the gadget offline until you open the Muse app. It uses more battery;
+  `CONFIG_MUSE_WIFI_STAYS_ON=n` brings back the SDK's Wi-Fi off after 2 minutes.
 - **Brazilian Portuguese** on screen, with captions in Montserrat. For another
   language, remove `CONFIG_MUSE_UI_LANG_PT_BR` from
   [the overlay](esp32/devices/sdkconfig.muse-waveshare-s3-18-pocket) and set

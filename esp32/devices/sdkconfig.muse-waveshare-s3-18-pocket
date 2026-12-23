@@ -12,6 +12,8 @@ CONFIG_MUSE_LATEST_REPLY=y
 # Lift to wake and face-down quiet; Settings > Display turns them off.
 CONFIG_MUSE_MOTION_GESTURES=y
 CONFIG_MUSE_MOTION_DEFAULT_ON=y
+# Stay connected while asleep on battery: a sleeping VM needs the Muse app opened.
+CONFIG_MUSE_WIFI_STAYS_ON=y
 # Wi-Fi from the phone: a QR code in Settings > Wi-Fi.
 CONFIG_MUSE_WIFI_PORTAL=y
 # Internal RAM, as on the 1.75C and with the wake word: setup task stacks and

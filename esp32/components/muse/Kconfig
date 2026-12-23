@@ -403,6 +403,16 @@ menu "Muse"
         depends on MUSE_MOTION_GESTURES
         default n
 
+    config MUSE_WIFI_STAYS_ON
+        bool "Stay on Wi-Fi while asleep on battery"
+        default n
+        help
+            Normally Wi-Fi goes off after 2 minutes asleep on battery. With no
+            gadget connected Muse's VM can go to sleep too, and the API refuses
+            a wake from a community gadget: it then stays offline until the
+            Muse app is opened. This keeps Wi-Fi joined, in modem sleep, and
+            the session open. Battery use asleep increases.
+
     config MUSE_C6_DRAW_BUF_LINES
         int "C6 display buffer height (lines)"
         depends on MUSE_BOARD_WAVESHARE_C6_18
