@@ -21,6 +21,18 @@
 #include "qmi8658_motion.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "sdkconfig.h"
+
+#if CONFIG_MUSE_BOARD_WAVESHARE_S3_18
+/* The 1.8's part gives no sample with the accelerometer alone: the gyroscope
+ * runs too, and both at 28 Hz (the low-power rates are accelerometer-only). */
+#define CTRL2_ACCEL 0x08
+#define CTRL3_GYRO 0x48
+#define CTRL7_ON 0x23
+#else
+#define CTRL2_ACCEL 0x0d
+#define CTRL7_ON 0x21
+#endif
 
 static i2c_master_dev_handle_t s_dev;
 
@@ -58,9 +70,12 @@ esp_err_t muse_qmi8658_enable(i2c_master_bus_handle_t bus, bool enable)
     if ((err = read_regs(0x4d, &result, 1)) != ESP_OK) return err;
     if (result != 0x80) return ESP_ERR_INVALID_RESPONSE;
     if ((err = write_reg(0x02, 0x40)) != ESP_OK) return err;
-    if ((err = write_reg(0x03, 0x0d)) != ESP_OK) return err;
+    if ((err = write_reg(0x03, CTRL2_ACCEL)) != ESP_OK) return err;
+#ifdef CTRL3_GYRO
+    if ((err = write_reg(0x04, CTRL3_GYRO)) != ESP_OK) return err;
+#endif
     /* Disable data-ready interrupt routing: this version polls status. */
-    return write_reg(0x08, 0x21);
+    return write_reg(0x08, CTRL7_ON);
 }
 
 esp_err_t muse_qmi8658_read(muse_motion_sample_t *out)

@@ -59,16 +59,18 @@ class MotionTests(unittest.TestCase):
         (tmp / "motion_audio_write.inc").write_text(
             audio[audio.index("esp_err_t muse_audio_write_chained("):audio.index("float muse_audio_dbfs(")])
         cls.binary = tmp / "motion"
-        built = subprocess.run([
-            *shlex.split(os.environ.get("CC", "cc")), "-std=c11", "-Wall", "-Wextra", "-Werror",
-            "-Wno-unused-parameter", *sanitizer_flags(),
-            "-I", str(tmp), "-I", str(MUSE), "-I", str(MUSE / "boards"),
-            "-I", str(ROOT / "tests/pmu_fakes"), str(ROOT / "tests/motion_harness.c"),
-            str(MUSE / "muse_motion_core.c"), str(tmp / "muse_motion.c"),
-            str(MUSE / "boards/qmi8658_motion.c"), "-lm", "-o", str(cls.binary),
-        ], capture_output=True, text=True)
-        if built.returncode:
-            raise AssertionError(built.stdout + built.stderr)
+        cls.binary_s3_18 = tmp / "motion_s3_18"
+        for binary, board in ((cls.binary, ()), (cls.binary_s3_18, ("-DCONFIG_MUSE_BOARD_WAVESHARE_S3_18=1",))):
+            built = subprocess.run([
+                *shlex.split(os.environ.get("CC", "cc")), "-std=c11", "-Wall", "-Wextra", "-Werror",
+                "-Wno-unused-parameter", *board, *sanitizer_flags(),
+                "-I", str(tmp), "-I", str(MUSE), "-I", str(MUSE / "boards"),
+                "-I", str(ROOT / "tests/pmu_fakes"), str(ROOT / "tests/motion_harness.c"),
+                str(MUSE / "muse_motion_core.c"), str(tmp / "muse_motion.c"),
+                str(MUSE / "boards/qmi8658_motion.c"), "-lm", "-o", str(binary),
+            ], capture_output=True, text=True)
+            if built.returncode:
+                raise AssertionError(built.stdout + built.stderr)
 
     def test_face_up_pickup_gradual_tilt_noise_stale_samples_and_clock_rollover(self):
         subprocess.run([str(self.binary), "core"], check=True)
@@ -78,6 +80,9 @@ class MotionTests(unittest.TestCase):
 
     def test_sensor_identity_configuration_signed_samples_and_i2c_errors(self):
         subprocess.run([str(self.binary), "driver"], check=True)
+
+    def test_the_1_8_runs_the_gyroscope_too(self):
+        subprocess.run([str(self.binary_s3_18), "driver"], check=True)
 
     def test_actual_playback_mutes_temporarily_and_preserves_saved_speaker_setting(self):
         subprocess.run([str(self.binary), "audio"], check=True)

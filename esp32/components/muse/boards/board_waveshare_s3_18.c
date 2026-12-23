@@ -45,6 +45,14 @@
 #include "muse_lcd_bands.h"
 #include "muse_mem.h"
 #include "muse_pmu.h"
+#if CONFIG_MUSE_MOTION_GESTURES
+#include "qmi8658_motion.h"
+
+static esp_err_t motion_enable(bool enable)
+{
+    return muse_qmi8658_enable(bsp_i2c_get_handle(), enable);
+}
+#endif
 
 static const char *TAG = "board";
 
@@ -246,6 +254,10 @@ static const muse_board_t s_board = {
     .audio_init = audio_init,
     .mic_slot = 0,              /* one mic, on the left slot */
     .poll_buttons = poll_buttons,
+#if CONFIG_MUSE_MOTION_GESTURES
+    .motion_enable = motion_enable,
+    .motion_read = muse_qmi8658_read,
+#endif
     .read_power = muse_pmu_read_power,
     .power_off = muse_pmu_power_off,
 };

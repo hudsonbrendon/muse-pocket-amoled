@@ -236,7 +236,11 @@ static void driver_test(void)
     assert(muse_qmi8658_enable((void *)1, true) == ESP_ERR_INVALID_RESPONSE);
     regs[0x4d] = 0x80;
     assert(muse_qmi8658_enable((void *)1, true) == ESP_OK);
+#if CONFIG_MUSE_BOARD_WAVESHARE_S3_18
+    assert(regs[2] == 0x40 && regs[3] == 0x08 && regs[4] == 0x48 && regs[8] == 0x23 && delay_ms >= 20);
+#else
     assert(regs[2] == 0x40 && regs[3] == 0x0d && regs[8] == 0x21 && delay_ms >= 20);
+#endif
     int previous = transactions;
     assert(muse_qmi8658_read(&a) == ESP_ERR_NOT_FINISHED && transactions == previous+1);
     assert(a.x == 123);                          /* no stale output on no-data */
