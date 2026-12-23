@@ -9,8 +9,9 @@ CONFIG_MUSE_EDGE_TTS=y
 CONFIG_MUSE_AVATAR_SYNC=y
 CONFIG_MUSE_AVATAR_WHITE_MATTE=y
 CONFIG_MUSE_LATEST_REPLY=y
-# Lift to wake and face-down quiet, off until turned on in Settings > Display.
+# Lift to wake and face-down quiet; Settings > Display turns them off.
 CONFIG_MUSE_MOTION_GESTURES=y
+CONFIG_MUSE_MOTION_DEFAULT_ON=y
 # Wi-Fi from the phone: a QR code in Settings > Wi-Fi.
 CONFIG_MUSE_WIFI_PORTAL=y
 # Internal RAM, as on the 1.75C and with the wake word: setup task stacks and

@@ -87,7 +87,11 @@ static int s_brightness_min = 10;   /* muse_settings_set_brightness_min */
 /* StopWatch samples this at the next press, never during an active call. */
 static atomic_bool s_voice_notes;
 #if CONFIG_MUSE_MOTION_GESTURES
+#if CONFIG_MUSE_MOTION_DEFAULT_ON
+static atomic_bool s_lift_wake = true, s_face_down_quiet = true;
+#else
 static atomic_bool s_lift_wake, s_face_down_quiet;
+#endif
 #endif
 #if CONFIG_MUSE_APP_VIEW
 static bool s_apps_on;

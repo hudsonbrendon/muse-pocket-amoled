@@ -398,6 +398,11 @@ menu "Muse"
             10 Hz awake and 4 Hz asleep. Battery use increases. Does not
             wake from a full power-off.
 
+    config MUSE_MOTION_DEFAULT_ON
+        bool "Both motion gestures on until turned off"
+        depends on MUSE_MOTION_GESTURES
+        default n
+
     config MUSE_C6_DRAW_BUF_LINES
         int "C6 display buffer height (lines)"
         depends on MUSE_BOARD_WAVESHARE_C6_18

@@ -26,10 +26,11 @@ Muse over its own Wi-Fi; no phone or computer has to stay connected.
 This is a personal project. It isn't made, supported or endorsed by Meta, and it
 isn't a Meta product.
 
-> **Status:** flashed on one V2 board (CO5300 panel, CST820 touch). It boots, the
+> **Status:** flashed on one V2 board (CO5300 panel, CST820 touch). It boots,
 > pairs with the Muse app, joins Wi-Fi, takes a spoken question and answers it on
-> screen and out loud. The accelerometer reads about 1 g at rest, but the motion
-> gestures haven't been confirmed yet, nor has a V1 board (SH8601, FT3168) been tried.
+> screen and out loud, starting about 3 s after you let go. The motion sensor reads
+> right with the screen up, but the two gestures haven't been confirmed by hand yet,
+> nor has a V1 board (SH8601, FT3168) been tried.
 
 What this fork adds to the SDK, all in the `MUSE_POCKET=1` build:
 
@@ -39,8 +40,8 @@ What this fork adds to the SDK, all in the `MUSE_POCKET=1` build:
   documented API and may stop working, and **the text of every spoken reply is
   sent to Microsoft**. Set `CONFIG_MUSE_EDGE_TTS=n` for captions only.
 - **Hold the screen to talk**, as well as the BOOT button, out of the box.
-- **Lift to wake and face-down quiet** on this board, off until you turn them on
-  in Settings > Display.
+- **Lift to wake and face-down quiet** on this board; Settings > Display turns
+  them off.
 - **Brazilian Portuguese** on screen, with captions in Montserrat. For another
   language, remove `CONFIG_MUSE_UI_LANG_PT_BR` from
   [the overlay](esp32/devices/sdkconfig.muse-waveshare-s3-18-pocket) and set

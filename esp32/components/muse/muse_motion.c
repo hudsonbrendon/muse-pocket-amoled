@@ -25,6 +25,7 @@
 #include <stdatomic.h>
 #include <stdio.h>
 
+static const char *const POSES[] = { "unknown", "face_up", "face_down", "upright" };
 static muse_motion_core_t s_core;
 static bool s_requested, s_polled;
 static atomic_bool s_active, s_quiet;
@@ -102,7 +103,9 @@ bool muse_motion_tick(uint32_t now)
     atomic_store(&s_y, a.y);
     atomic_store(&s_z, a.z);
     bool wake = muse_motion_update(&s_core, a, now);
-    atomic_store(&s_pose, s_core.pose);
+    if (atomic_exchange(&s_pose, s_core.pose) != (int)s_core.pose) {
+        ESP_LOGI("muse_motion", "%s (%d,%d,%d mg)", POSES[s_core.pose], a.x, a.y, a.z);
+    }
     bool quiet = muse_settings_face_down_quiet() && s_core.pose == MUSE_POSE_DOWN;
     bool was_quiet = atomic_exchange(&s_quiet, quiet);
 #if CONFIG_MUSE_SOUND_PLAY
@@ -122,13 +125,12 @@ bool muse_motion_tick(uint32_t now)
 
 void muse_motion_status(void)
 {
-    static const char *const poses[] = { "unknown", "face_up", "face_down", "upright" };
     /* Diagnostic fields are individual snapshots, not a synchronized frame. */
     printf("@motion {\"active\":%s,\"lift_wake\":%s,\"face_down_quiet\":%s,\"quiet\":%s,"
            "\"pose\":\"%s\",\"accel_mg\":[%d,%d,%d],\"asleep\":%s,\"wakes\":%u,\"detect_ms\":%u}\n",
            muse_motion_active() ? "true" : "false", muse_settings_lift_wake() ? "true" : "false",
            muse_settings_face_down_quiet() ? "true" : "false", muse_motion_quiet() ? "true" : "false",
-           poses[atomic_load(&s_pose)], atomic_load(&s_x), atomic_load(&s_y), atomic_load(&s_z),
+           POSES[atomic_load(&s_pose)], atomic_load(&s_x), atomic_load(&s_y), atomic_load(&s_z),
            muse_state_asleep() ? "true" : "false", atomic_load(&s_wakes), atomic_load(&s_detection_ms));
     fflush(stdout);
 }

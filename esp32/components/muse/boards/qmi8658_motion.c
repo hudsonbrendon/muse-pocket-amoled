@@ -91,5 +91,10 @@ esp_err_t muse_qmi8658_read(muse_motion_sample_t *out)
         int16_t raw = (int16_t)((uint16_t)data[2*i] | (uint16_t)data[2*i+1] << 8);
         *axes[i] = (int32_t)raw * 1000 / 16384;
     }
+#if CONFIG_MUSE_BOARD_WAVESHARE_S3_18
+    /* Reads about -1 g with the screen up: turn it over, as the gestures expect. */
+    out->x = -out->x;
+    out->z = -out->z;
+#endif
     return ESP_OK;
 }
