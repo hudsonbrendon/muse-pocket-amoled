@@ -108,6 +108,7 @@ set(GADGET_REQUIRES
     mbedtls
     efuse
     muse
+    edge_tts   # empty unless MUSE_EDGE_TTS (muse_glue.c)
     muse_gadget_ble
     muse_image_id
     # WebAssembly apps (CONFIG_MUSE_WASM_APPS); without them it builds nothing.

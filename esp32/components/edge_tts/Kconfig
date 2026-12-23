@@ -1,0 +1,26 @@
+menu "Spoken replies (Edge read-aloud voices)"
+    config MUSE_EDGE_TTS
+        bool "Speak Muse's replies with Microsoft Edge's read-aloud voices"
+        depends on MUSE_VOICE_SESSION && SPIRAM
+        default n
+        help
+            Without a provider, replies are captions only (muse_tts.h). This
+            one needs no key. The service isn't a documented API and may stop
+            working at any time; replies are then captions again. The text of
+            every spoken reply is sent to Microsoft. This component is under
+            the LGPL-3.0, unlike the rest of the project.
+
+    config MUSE_EDGE_TTS_VOICE
+        string "Voice"
+        depends on MUSE_EDGE_TTS
+        default "pt-BR-FranciscaNeural" if MUSE_UI_LANG_PT_BR
+        default "en-US-AvaMultilingualNeural"
+        help
+            Any voice "edge-tts --list-voices" names.
+
+    config MUSE_EDGE_TTS_RATE
+        int "Speed, in percent more (or less) than the voice's own"
+        depends on MUSE_EDGE_TTS
+        range -50 100
+        default 0
+endmenu

@@ -19,6 +19,9 @@
 #include "muse_stack.h"
 #include "muse_glue.h"
 #include "sdkconfig.h"
+#if CONFIG_MUSE_EDGE_TTS
+#include "edge_tts.h"
+#endif
 #if CONFIG_MUSE_AVATAR_SYNC
 #include "avatar_sync.h"
 #include "muse_avatar.h"
@@ -923,6 +926,9 @@ static void boot_task(void *arg) {
         MUSE_TASK_END();
     }
     load_creds();
+#if CONFIG_MUSE_EDGE_TTS
+    edge_tts_start();   // before the Muse session, which asks for a provider
+#endif
     muse_app_run(muse_board_get());
 #if CONFIG_CAPABILITIES_REGISTRY
     // The battery as a device for apps, now the board is up. Here rather than
