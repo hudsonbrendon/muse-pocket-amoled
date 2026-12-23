@@ -14,6 +14,71 @@ See the License for the specific language governing permissions and
 limitations under the License.
 -->
 
+# Muse Pocket: a Muse gadget on the Waveshare ESP32-S3-Touch-AMOLED-1.8
+
+**[Em português](README.pt-BR.md)**
+
+A fork of Meta's [Muse Gadget SDK](https://github.com/facebookincubator/muse-gadget-sdk)
+that turns this 1.8" AMOLED touch board (also sold as SpotPear's "AMOLED-1.8")
+into a pocket Muse: hold the screen, talk, and hear the answer. The board talks to
+Muse over its own Wi-Fi; no phone or computer has to stay connected.
+
+This is a personal project. It isn't made, supported or endorsed by Meta, and it
+isn't a Meta product.
+
+> **Status:** it builds, and the parts that run on a computer are tested there
+> (motion, translations, the speech client's parser and token). It hasn't been
+> tried on the board yet, so microphone, speaker, touch and motion are unverified.
+
+What this fork adds to the SDK, all in the `MUSE_POCKET=1` build:
+
+- **Spoken replies.** The SDK shows replies as captions; here they are spoken
+  too ([`esp32/components/edge_tts`](esp32/components/edge_tts)), with the voices
+  behind Microsoft Edge's "Read aloud". No key is needed, but it isn't a
+  documented API and may stop working, and **the text of every spoken reply is
+  sent to Microsoft**. Set `CONFIG_MUSE_EDGE_TTS=n` for captions only.
+- **Hold the screen to talk**, as well as the BOOT button, out of the box.
+- **Lift to wake and face-down quiet** on this board, off until you turn them on
+  in Settings > Display.
+- **Brazilian Portuguese** on screen, with captions in Montserrat. For another
+  language, remove `CONFIG_MUSE_UI_LANG_PT_BR` from
+  [the overlay](esp32/devices/sdkconfig.muse-waveshare-s3-18-pocket) and set
+  `CONFIG_MUSE_EDGE_TTS_VOICE`.
+- Your own Muse's avatar, the latest reply a swipe away, and Wi-Fi setup from a
+  QR code: SDK options, turned on.
+
+## Build and flash
+
+1. Install [ESP-IDF v6.0.3](https://docs.espressif.com/projects/esp-idf/en/v6.0.3/esp32s3/get-started/)
+   in `~/esp/esp-idf-v6.0.3`, for `esp32s3`.
+2. Read the [Gadget SDK Terms](https://gadgets.muse.ai/sdk-terms) and get your own
+   [SDK token](https://gadgets.muse.ai/settings/sdk-tokens). Keep it out of the
+   repository, and never share a build made with it:
+
+   ```sh
+   mkdir -p ~/.config/muse-gadgets && chmod 700 ~/.config/muse-gadgets
+   (umask 077; echo 'CONFIG_GADGET_SDK_TOKEN="mgst_..."' > ~/.config/muse-gadgets/sdkconfig.sdk_token)
+   ```
+
+3. Back up the firmware the board came with, then build and flash:
+
+   ```sh
+   cd esp32
+   python tools/flash_backup.py amoled18 --chip esp32s3 -p PORT -b 460800 0 0x1000000
+   MUSE_POCKET=1 tools/muse/board.sh build s3-18
+   MUSE_POCKET=1 tools/muse/board.sh flash s3-18
+   ```
+
+4. In the Muse app, open Settings > Devices, turn on **Allow community devices**
+   under Developer mode, add `MuseGadget-XXXXXX`, and confirm on the board with
+   BOOT. Wi-Fi is 2.4 GHz only.
+
+To speak, hold the screen or BOOT; let go to send.
+
+The rest of this page is the SDK's own README.
+
+---
+
 # Muse Gadgets
 
 <p align="center">
@@ -86,6 +151,7 @@ upstream licenses:
 
 | Path | Upstream | License |
 |---|---|---|
+| [`esp32/components/edge_tts`](esp32/components/edge_tts) and its test, [`test_edge_tts.py`](esp32/tests/test_edge_tts.py) (this fork) | `edge_gec.c` is a C port of [rany2/edge-tts](https://github.com/rany2/edge-tts) 7.4.2's `drm.py` | LGPL-3.0-only, see [`LICENSE`](esp32/components/edge_tts/LICENSE) and [`gpl-3.0.txt`](esp32/components/edge_tts/gpl-3.0.txt) |
 | [`esp32/components/minimp3/include/minimp3.h`](esp32/components/minimp3) | [lieff/minimp3](https://github.com/lieff/minimp3), with one table row fixed (see [its README](esp32/components/minimp3/README.md)) | CC0-1.0, see [`LICENSE`](esp32/components/minimp3/LICENSE) |
 | [`esp32/components/muse/muse_icons_gen.h`](esp32/components/muse/muse_icons_gen.h) | [Material Icons](https://github.com/google/material-design-icons) (the Muse Gadgets standard icons) | Apache-2.0 |
 | [`esp32/components/muse/boards/echoear_display_init.h`](esp32/components/muse/boards/echoear_display_init.h) | [78/xiaozhi-esp32 ESP-VoCat panel sequence](https://github.com/78/xiaozhi-esp32/blob/0d576d3d4c049c6f55eaf879725dc23e516511b4/main/boards/espressif/esp-vocat/esp_vocat.cc) | MIT, retained in the file header |
